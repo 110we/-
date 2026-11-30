@@ -36,3 +36,18 @@ At these exact commit heads, `-` contains every path found in `al`, and adds 11 
 
 ## Integration rule
 Do not blindly overwrite the 28 differing paths. Review each diff and retain the stronger implementation while preserving unique functionality and the original source commit provenance.
+
+## First code change in this branch
+
+File: `app/src/main/java/com/kalidroid/kali/RootfsManager.kt`
+
+The previous implementation deleted the installed `kali-rootfs` directory before attempting extraction. A damaged archive or failed extraction could therefore destroy the existing installation.
+
+The integration branch now:
+1. extracts into a temporary directory under app-private `filesDir`;
+2. checks for `etc/os-release` before replacement;
+3. renames the old rootfs to a temporary backup;
+4. activates the staged candidate;
+5. attempts to restore the old rootfs if activation fails.
+
+This is a source-level safety improvement only. It has **not** yet been compiled or exercised on Android. Tar parsing hardening, archive limits, network download validation, and rollback tests remain open.
