@@ -31,32 +31,73 @@ class RootfsManager(private val context: Context = KaliDroidApp.instance) {
     fun extract(archivePath: String): RootfsStatus {
         val archive = File(archivePath)
         if (!archive.isFile) return RootfsStatus(false, "归档不存在: $archivePath")
+
+        // 解压到 filesDir 同分区的临时目录。只有校验通过后才替换现有 rootfs，
+        // 避免损坏/中断的归档先删除用户已经安装好的系统。
+        val token = "${System.currentTimeMillis()}-${System.nanoTime()}"
+        val staging = File(context.filesDir, "kali-rootfs.stage-$token")
+        val unpacked = File(staging, "unpacked")
+        val candidate = File(staging, "candidate")
+        val backup = File(context.filesDir, "kali-rootfs.backup-$token")
+
         return try {
-            if (rootfsDir.exists()) rootfsDir.deleteRecursively()
-            rootfsDir.mkdirs()
-            val staging = File(stagingBase, System.currentTimeMillis().toString()).apply { mkdirs() }
-            val ok = TarExtractor.extract(archive, staging)
-            if (!ok) {
-                staging.deleteRecursively()
-                return RootfsStatus(false, "解压失败：归档损坏或不支持")
+            if (!unpacked.mkdirs()) {
+                return RootfsStatus(false, "无法创建 rootfs 临时目录")
             }
-            val top = singleTopDir(staging) ?: staging
-            moveContents(top, rootfsDir)
+            if (!TarExtractor.extract(archive, unpacked)) {
+                staging.deleteRecursively()
+                return RootfsStatus(false, "解压失败：归档损坏或不支持；原有 rootfs 未更改")
+            }
+
+            val payload = singleTopDir(unpacked) ?: unpacked
+            if (!candidate.mkdirs()) {
+                staging.deleteRecursively()
+                return RootfsStatus(false, "无法创建 rootfs 候选目录")
+            }
+            moveContents(payload, candidate)
+
+            val candidateStatus = verifyDirectory(candidate)
+            if (!candidateStatus.present) {
+                staging.deleteRecursively()
+                return RootfsStatus(false, "${candidateStatus.message}；原有 rootfs 未更改")
+            }
+
+            var oldMoved = false
+            if (rootfsDir.exists()) {
+                if (!rootfsDir.renameTo(backup)) {
+                    staging.deleteRecursively()
+                    return RootfsStatus(false, "无法暂存现有 rootfs；原有 rootfs 未更改")
+                }
+                oldMoved = true
+            }
+
+            if (!candidate.renameTo(rootfsDir)) {
+                if (oldMoved) backup.renameTo(rootfsDir)
+                staging.deleteRecursively()
+                return RootfsStatus(false, "无法启用新 rootfs；已尝试恢复原有版本")
+            }
+
+            if (oldMoved) backup.deleteRecursively()
             staging.deleteRecursively()
             verify()
         } catch (e: Exception) {
-            RootfsStatus(false, "导入异常: ${e.message}")
+            // 若新版本尚未就位且旧版本已暂存，尽力回滚。
+            if (!rootfsDir.exists() && backup.exists()) backup.renameTo(rootfsDir)
+            staging.deleteRecursively()
+            RootfsStatus(false, "导入异常: ${e.message}；原有 rootfs 已保留或已尝试恢复")
         }
     }
 
-    fun verify(): RootfsStatus {
-        val osRelease = File(rootfsDir, "etc/os-release")
+    fun verify(): RootfsStatus = verifyDirectory(rootfsDir)
+
+    private fun verifyDirectory(directory: File): RootfsStatus {
+        val osRelease = File(directory, "etc/os-release")
         return if (osRelease.isFile) {
             val text = osRelease.readText()
             val pretty = Regex("""PRETTY_NAME=["']?([^"'\n]+)""").find(text)?.groupValues?.get(1) ?: "unknown"
-            RootfsStatus(true, "rootfs 就绪 ($pretty)", rootfsDir.absolutePath, pretty)
+            RootfsStatus(true, "rootfs 就绪 ($pretty)", directory.absolutePath, pretty)
         } else {
-            RootfsStatus(false, "缺少 etc/os-release，rootfs 不完整", rootfsDir.absolutePath)
+            RootfsStatus(false, "缺少 etc/os-release，rootfs 不完整", directory.absolutePath)
         }
     }
 
