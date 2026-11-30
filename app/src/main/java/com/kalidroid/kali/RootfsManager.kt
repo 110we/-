@@ -25,8 +25,6 @@ data class RootfsStatus(
 class RootfsManager(private val context: Context = KaliDroidApp.instance) {
 
     private val rootfsDir: File get() = File(context.filesDir, "kali-rootfs")
-    private val stagingBase: File get() = File(context.cacheDir, "rootfs-staging")
-
     @Synchronized
     fun extract(archivePath: String): RootfsStatus {
         val archive = File(archivePath)
