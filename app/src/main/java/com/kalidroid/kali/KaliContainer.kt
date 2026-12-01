@@ -2,6 +2,7 @@ package com.kalidroid.kali
 
 import android.content.Context
 import com.kalidroid.KaliDroidApp
+import com.kalidroid.permission.ProcessRunner
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -78,11 +79,17 @@ class KaliContainer(
      */
     fun installTools(packages: String, timeoutMs: Long = 600_000): String {
         if (packages.isBlank()) return "未指定要安装的工具"
-        // 先 apt update（容器内需联网，rootfs 默认 apt 源有效）
+        val names = packages.trim().split(Regex("""\s+"""))
+        val packageName = Regex("""[A-Za-z0-9][A-Za-z0-9+._-]{0,63}""")
+        if (names.size > 32 || names.any { !packageName.matches(it) }) {
+            return "软件包名不合法：仅允许 1-32 个标准包名，不接受 shell 参数或命令片段"
+        }
+        val safePackages = names.joinToString(" ")
+        // 包名经过严格字符白名单校验后才拼入容器 shell 命令。
         val update = exec("apt-get update -y", timeoutMs = timeoutMs)
         if (!update.ok) return "apt update 失败: ${update.stderr.ifBlank { update.stdout }}"
-        val install = exec("apt-get install -y $packages", timeoutMs = timeoutMs)
-        if (install.ok) return "✅ 工具安装完成: $packages"
+        val install = exec("apt-get install -y $safePackages", timeoutMs = timeoutMs)
+        if (install.ok) return "✅ 工具安装完成: $safePackages"
         return "❌ 安装失败: ${install.stderr.ifBlank { install.stdout }}"
     }
 
@@ -175,18 +182,20 @@ class KaliContainer(
                 .directory(rootfsManager.rootfs())
                 .redirectErrorStream(true) // 合并 stdout/stderr，避免双管道死锁
             val ep = pb.start()
-            // 单独线程读输出，主线程 waitFor 带超时，防止管道填满互相等待
-            val outputFuture = java.util.concurrent.CompletableFuture.supplyAsync {
-                readLimited(ep.inputStream, maxChars)
-            }
-            val finished = ep.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
-            if (!finished) {
-                ep.destroyForcibly()
-                ContainerExecResult(ok = false, stderr = "执行超时(>${timeoutMs}ms)", timedOut = true)
-            } else {
-                val output = runCatching { outputFuture.get(2, TimeUnit.SECONDS) }.getOrDefault("")
-                ContainerExecResult(ok = ep.exitValue() == 0, stdout = output, stderr = "", exitCode = ep.exitValue())
-            }
+            val result = ProcessRunner.run(
+                ep,
+                timeoutMs = timeoutMs,
+                maxStdoutBytes = maxChars.coerceAtLeast(0),
+                maxStderrBytes = maxChars.coerceAtLeast(0)
+            )
+            ContainerExecResult(
+                ok = result.ok,
+                stdout = result.stdout,
+                stderr = result.stderr,
+                exitCode = result.exitCode,
+                timedOut = result.timedOut,
+                outputTruncated = result.stdoutTruncated || result.stderrTruncated
+            )
         } catch (e: Exception) {
             ContainerExecResult(ok = false, stderr = "exec 异常: ${e.message}")
         }
@@ -212,12 +221,6 @@ class KaliContainer(
         return candidates.firstOrNull { File(rootfs, it).isFile }?.let { "/$it" }
     }
 
-    private fun readLimited(stream: java.io.InputStream, max: Int): String {
-        val bytes = stream.readBytes()
-        val limited = if (bytes.size > max) bytes.copyOf(max) else bytes
-        return String(limited, Charsets.UTF_8)
-    }
-
     /** 兼容反射获取进程 pid（Android java.lang.Process 无公有 pid()）。 */
     private fun pidOf(p: Process?): Int {
         if (p == null) return -1
@@ -235,5 +238,6 @@ data class ContainerExecResult(
     val stdout: String = "",
     val stderr: String = "",
     val exitCode: Int = -1,
-    val timedOut: Boolean = false
+    val timedOut: Boolean = false,
+    val outputTruncated: Boolean = false
 )

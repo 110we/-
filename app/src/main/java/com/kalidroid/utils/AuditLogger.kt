@@ -2,22 +2,23 @@ package com.kalidroid.utils
 
 import android.content.Context
 import com.kalidroid.KaliDroidApp
+import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * 审计日志（v2.1）。
- *
- * 记录每次执行：时间 / 用户 / 模式 / 命令 / 是否放行 / 结果。
- * 落盘到 filesDir/audit/audit-YYYYMMDD.log，行式 JSON。
+ * Append-only local audit log.
+ * JSONObject performs correct JSON escaping for quotes, backslashes,
+ * newlines and control characters; writes are serialized within the process.
  */
 object AuditLogger {
 
     private val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
     private val dayFmt = SimpleDateFormat("yyyyMMdd", Locale.US)
 
+    @Synchronized
     fun log(
         mode: String,
         command: String,
@@ -27,30 +28,39 @@ object AuditLogger {
         note: String = ""
     ) {
         try {
+            val now = Date()
             val ctx: Context = KaliDroidApp.instance
             val dir = File(ctx.filesDir, "audit").apply { mkdirs() }
-            val file = File(dir, "audit-${dayFmt.format(Date())}.log")
-            // 单日文件超过 2MB 轮转到 audit-<day>-<seq>.log
-            if (file.length() > MAX_BYTES_PER_DAY) {
+            val day = dayFmt.format(now)
+            var file = File(dir, "audit-$day.log")
+
+            if (file.length() > MAX_BYTES_PER_FILE) {
                 var seq = 1
-                while (File(dir, "audit-${dayFmt.format(Date())}-$seq.log").exists()) seq++
-                file.renameTo(File(dir, "audit-${dayFmt.format(Date())}-$seq.log"))
+                var rotated: File
+                do {
+                    rotated = File(dir, "audit-$day-$seq.log")
+                    seq++
+                } while (rotated.exists())
+                if (file.renameTo(rotated)) file = File(dir, "audit-$day.log")
             }
-            val line = buildString {
-                append("{\"ts\":\"").append(fmt.format(Date()))
-                append("\",\"mode\":\"").append(mode)
-                append("\",\"cmd\":\"").append(command.replace("\"", "\\\"").take(500))
-                append("\",\"allowed\":").append(allowed)
-                append(",\"denied\":").append(denied)
-                append(",\"ok\":").append(ok)
-                append(",\"note\":\"").append(note.replace("\"", "\\\"").take(200))
-                append("\"}\n")
-            }
-            file.appendText(line)
+
+            val line = JSONObject()
+                .put("ts", fmt.format(now))
+                .put("mode", mode)
+                .put("cmd", command.take(MAX_COMMAND_CHARS))
+                .put("allowed", allowed)
+                .put("denied", denied)
+                .put("ok", ok)
+                .put("note", note.take(MAX_NOTE_CHARS))
+                .toString() + "\n"
+
+            file.appendText(line, Charsets.UTF_8)
         } catch (_: Throwable) {
-            // 审计失败不影响主流程
+            // Audit failure must not crash an interactive command session.
         }
     }
 
-    private const val MAX_BYTES_PER_DAY = 2L * 1024 * 1024
+    private const val MAX_BYTES_PER_FILE = 2L * 1024 * 1024
+    private const val MAX_COMMAND_CHARS = 500
+    private const val MAX_NOTE_CHARS = 200
 }

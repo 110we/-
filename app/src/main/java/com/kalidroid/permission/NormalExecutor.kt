@@ -18,11 +18,12 @@ class NormalExecutor : CommandExecutor {
             )
         }
         return try {
-            val process = Runtime.getRuntime().exec(arrayOf(token))
-            val stdout = process.inputStream.bufferedReader().readText()
-            val stderr = process.errorStream.bufferedReader().readText()
-            val code = process.waitFor()
-            ExecResult(ok = code == 0, stdout = stdout, stderr = stderr, exitCode = code)
+            ProcessRunner.run(
+                ProcessBuilder(token).start(),
+                timeoutMs = 5_000,
+                maxStdoutBytes = 16 * 1024,
+                maxStderrBytes = 8 * 1024
+            )
         } catch (e: Exception) {
             ExecResult(ok = false, stderr = e.message ?: "exec failed")
         }

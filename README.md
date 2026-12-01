@@ -47,3 +47,7 @@ cd frontend && npm install && npm run dev
 ```
 
 产物路径：`app/build/outputs/apk/debug/app-debug.apk`
+
+## 跨仓库协作
+
+本仓库的协作职责、接口边界与集成状态见 [INTEGRATION.md](INTEGRATION.md)。跨仓库改动在独立集成分支和 PR 中进行；原始仓库历史保持不变。

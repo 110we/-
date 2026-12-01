@@ -69,5 +69,6 @@ dependencies {
     implementation("dev.rikka.shizuku:provider:13.1.5")
     // xz 解压（rootfs 在线下载用，AnLinux 镜像为 .tar.xz）
     implementation("org.tukaani:xz:1.9")
+    testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

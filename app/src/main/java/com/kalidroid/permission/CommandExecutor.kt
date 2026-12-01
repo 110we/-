@@ -10,5 +10,8 @@ data class ExecResult(
     val stdout: String = "",
     val stderr: String = "",
     val exitCode: Int = -1,
-    val denied: Boolean = false
+    val denied: Boolean = false,
+    val timedOut: Boolean = false,
+    val stdoutTruncated: Boolean = false,
+    val stderrTruncated: Boolean = false
 )
