@@ -26,6 +26,7 @@ internal object ProcessRunner {
             capture(process.errorStream, maxStderrBytes.coerceAtLeast(0))
         }
 
+        runCatching { process.outputStream.close() }
         val finished = try {
             process.waitFor(timeoutMs.coerceAtLeast(1), TimeUnit.MILLISECONDS)
         } catch (e: InterruptedException) {
