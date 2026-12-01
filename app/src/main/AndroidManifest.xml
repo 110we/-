@@ -11,7 +11,7 @@
         android:roundIcon="@drawable/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
         android:theme="@style/Theme.KaliDroid">
 
         <!-- Shizuku 权限结果分发 Provider（官方必需，否则授权回调不触发） -->
