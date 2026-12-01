@@ -40,7 +40,7 @@ class ProcessRunnerTest {
     fun killsAProcessThatExceedsTheTimeout() {
         val started = System.nanoTime()
         val result = ProcessRunner.run(
-            ProcessBuilder("sh", "-c", "sleep 5").start(),
+            ProcessBuilder("sh", "-c", "exec sleep 5").start(),
             timeoutMs = 100
         )
         val elapsedMs = (System.nanoTime() - started) / 1_000_000
