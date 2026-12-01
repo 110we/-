@@ -79,7 +79,7 @@ class KaliContainer(
      */
     fun installTools(packages: String, timeoutMs: Long = 600_000): String {
         if (packages.isBlank()) return "未指定要安装的工具"
-        val names = packages.trim().split(Regex("""\\s+"""))
+        val names = packages.trim().split(Regex("""\s+"""))
         val packageName = Regex("""[A-Za-z0-9][A-Za-z0-9+._-]{0,63}""")
         if (names.size > 32 || names.any { !packageName.matches(it) }) {
             return "软件包名不合法：仅允许 1-32 个标准包名，不接受 shell 参数或命令片段"
