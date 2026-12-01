@@ -40,8 +40,7 @@ class RootExecutor : CommandExecutor {
             "/system/bin/su",
             "/system/xbin/su",
             "/sbin/su",
-            "/vendor/bin/su",
-            "/data/adb/magisk/busybox"
+            "/vendor/bin/su"
         )
         return candidates.firstOrNull { File(it).isFile && File(it).canExecute() }
     }
