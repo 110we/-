@@ -11,35 +11,28 @@ import { WebSocketServer } from 'ws'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DATA_DIR = path.join(__dirname, 'data')
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json')
+const REGISTRY_FILE = path.resolve(__dirname, '..', 'contracts', 'tool-registry.json')
 const PORT = Number(process.env.PORT || 3001)
+const HOST = process.env.HOST || '127.0.0.1'
 
 fs.mkdirSync(DATA_DIR, { recursive: true })
 
-const TOOLS = [
-  { name: '系统信息', category: '主机', description: '读取内核与架构。命令模板：uname', command: 'uname' },
-  { name: '当前用户', category: '主机', description: '显示当前用户。命令模板：whoami', command: 'whoami' },
-  { name: '用户标识', category: '主机', description: '显示 uid/gid。命令模板：id', command: 'id' },
-  { name: '主机名', category: '主机', description: '读取主机名。命令模板：hostname', command: 'hostname' },
-  { name: '运行时长', category: '主机', description: '系统 uptime。命令模板：uptime', command: 'uptime' },
-  { name: '当前目录', category: '文件', description: '打印工作目录。命令模板：pwd', command: 'pwd' },
-  { name: '文件列表', category: '文件', description: '列出工作区。命令模板：ls', command: 'ls' },
-  { name: '磁盘用量', category: '存储', description: '根分区只读容量。命令模板：df', command: 'df' },
-  { name: '内存摘要', category: '主机', description: '内存占用。命令模板：free', command: 'free' },
-  { name: '系统时间', category: '开发', description: '当前时间。命令模板：date', command: 'date' }
-]
+const TOOL_REGISTRY = JSON.parse(fs.readFileSync(REGISTRY_FILE, 'utf8'))
+const TOOLS = TOOL_REGISTRY.tools.map(({ id, name, category, description, command, risk }) => ({
+  id,
+  name,
+  category,
+  description,
+  command,
+  risk
+}))
 
-const ALLOWED = {
-  date: ['date'],
-  uname: ['uname', '-a'],
-  hostname: ['hostname'],
-  whoami: ['whoami'],
-  id: ['id'],
-  uptime: ['uptime'],
-  pwd: ['pwd'],
-  df: ['df', '-h', '/'],
-  free: ['free', '-h'],
-  ls: ['ls', '-lah', path.resolve(__dirname, '..')]
-}
+const ALLOWED = Object.fromEntries(
+  TOOL_REGISTRY.tools.map((tool) => [
+    tool.command,
+    tool.command === 'ls' ? [...tool.argv, path.resolve(__dirname, '..')] : [...tool.argv]
+  ])
+)
 
 const DEFAULT_SETTINGS = {
   executor: 'NORMAL',
@@ -200,12 +193,26 @@ function runNativeLocked(command, requestedMode) {
 }
 
 function forwardNative(command) {
-  const locked = runNativeLocked(command)
+  const settings = readSettings()
+  const locked = runNativeLocked(command, settings.requestedMode)
   if (locked) return Promise.resolve(locked)
+  const key = String(command || '').trim().split(/\s+/)[0]
+  if (!ALLOWED[key]) {
+    return Promise.resolve({
+      ok: false,
+      command: key,
+      stdout: '',
+      stderr: `命令不在白名单: ${key}。允许: ${Object.keys(ALLOWED).join(' ')}`,
+      denied: true,
+      via: 'Android 原生执行器',
+      channel: 'native',
+      executor: 'NORMAL'
+    })
+  }
   if (!androidOnline()) {
     return Promise.resolve({
       ok: false,
-      command,
+      command: key,
       stdout: '',
       stderr: 'Android 原生执行器未连接。请在 App 设置里打开 WebSocket 桥接。',
       denied: true,
@@ -218,7 +225,7 @@ function forwardNative(command) {
   const payload = {
     type: 'exec',
     id,
-    command,
+    command: key,
     mode: 'NORMAL'
   }
   return new Promise((resolve) => {
@@ -305,16 +312,37 @@ app.get('/api/hardware', (_req, res) => {
   })
 })
 
-app.get('/api/tools', (_req, res) => res.json({ items: TOOLS }))
+function safeDecodeParam(value) {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return null
+  }
+}
+
+app.get('/api/tools', (_req, res) => res.json({ items: TOOLS, schemaVersion: TOOL_REGISTRY.schema_version }))
+
+app.get('/api/tools/contract', (_req, res) => {
+  res.json({
+    schemaVersion: TOOL_REGISTRY.schema_version,
+    registryId: TOOL_REGISTRY.registry_id,
+    allowlist: Object.keys(ALLOWED),
+    count: TOOLS.length
+  })
+})
 
 app.get('/api/tools/:name', (req, res) => {
-  const tool = TOOLS.find((t) => t.name === decodeURIComponent(req.params.name))
+  const decoded = safeDecodeParam(req.params.name)
+  if (decoded === null) return res.status(400).json({ error: '无效的工具名称编码' })
+  const tool = TOOLS.find((t) => t.name === decoded || t.id === decoded)
   if (!tool) return res.status(404).json({ error: '工具不存在' })
   res.json(tool)
 })
 
 app.post('/api/tools/:name/run', async (req, res) => {
-  const tool = TOOLS.find((t) => t.name === decodeURIComponent(req.params.name))
+  const decoded = safeDecodeParam(req.params.name)
+  if (decoded === null) return res.status(400).json({ error: '无效的工具名称编码' })
+  const tool = TOOLS.find((t) => t.name === decoded || t.id === decoded)
   if (!tool) return res.status(404).json({ error: '工具不存在' })
   const channel = req.body?.channel || readSettings().channel
   res.json(await execute(tool.command, channel))
@@ -404,6 +432,6 @@ wss.on('connection', (ws) => {
   })
 })
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`KaliDroid API+WS listening on ${PORT}`)
+server.listen(PORT, HOST, () => {
+  console.log(`KaliDroid API+WS listening on ${HOST}:${PORT}`)
 })

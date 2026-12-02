@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "registry_id": "kalidroid-safe-host-tools",
+  "description": "Shared allowlisted host tool registry for KaliDroid Node.js backend and Android NormalExecutor.",
+  "tools": [
+    {
+      "id": "uname",
+      "name": "系统信息",
+      "category": "主机",
+      "description": "读取内核与架构。命令模板：uname",
+      "command": "uname",
+      "argv": ["uname", "-a"],
+      "risk": "readonly"
+    },
+    {
+      "id": "whoami",
+      "name": "当前用户",
+      "category": "主机",
+      "description": "显示当前用户。命令模板：whoami",
+      "command": "whoami",
+      "argv": ["whoami"],
+      "risk": "readonly"
+    },
+    {
+      "id": "id",
+      "name": "用户标识",
+      "category": "主机",
+      "description": "显示 uid/gid。命令模板：id",
+      "command": "id",
+      "argv": ["id"],
+      "risk": "readonly"
+    },
+    {
+      "id": "hostname",
+      "name": "主机名",
+      "category": "主机",
+      "description": "读取主机名。命令模板：hostname",
+      "command": "hostname",
+      "argv": ["hostname"],
+      "risk": "readonly"
+    },
+    {
+      "id": "uptime",
+      "name": "运行时长",
+      "category": "主机",
+      "description": "系统 uptime。命令模板：uptime",
+      "command": "uptime",
+      "argv": ["uptime"],
+      "risk": "readonly"
+    },
+    {
+      "id": "pwd",
+      "name": "当前目录",
+      "category": "文件",
+      "description": "打印工作目录。命令模板：pwd",
+      "command": "pwd",
+      "argv": ["pwd"],
+      "risk": "readonly"
+    },
+    {
+      "id": "ls",
+      "name": "文件列表",
+      "category": "文件",
+      "description": "列出工作区。命令模板：ls",
+      "command": "ls",
+      "argv": ["ls", "-lah"],
+      "risk": "readonly"
+    },
+    {
+      "id": "df",
+      "name": "磁盘用量",
+      "category": "存储",
+      "description": "根分区只读容量。命令模板：df",
+      "command": "df",
+      "argv": ["df", "-h", "/"],
+      "risk": "readonly"
+    },
+    {
+      "id": "free",
+      "name": "内存摘要",
+      "category": "主机",
+      "description": "内存占用。命令模板：free",
+      "command": "free",
+      "argv": ["free", "-h"],
+      "risk": "readonly"
+    },
+    {
+      "id": "date",
+      "name": "系统时间",
+      "category": "开发",
+      "description": "当前时间。命令模板：date",
+      "command": "date",
+      "argv": ["date"],
+      "risk": "readonly"
+    }
+  ]
+}
