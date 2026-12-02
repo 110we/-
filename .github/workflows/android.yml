@@ -68,8 +68,10 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Check backend syntax
-        run: node --check backend/server.js
+      - name: Check backend syntax & shared tool registry contract
+        run: |
+          node --check backend/server.js
+          node scripts/verify_tool_registry.mjs
 
       - name: Build frontend
         working-directory: frontend
