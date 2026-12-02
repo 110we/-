@@ -47,12 +47,36 @@ jobs:
           if-no-files-found: error
 
       - name: Publish to Release (nightly)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          chmod +x gradlew
           gh release delete nightly --yes --cleanup-tag 2>/dev/null || true
           gh release create nightly app/build/outputs/apk/debug/*.apk \
             --title "KaliDroid Nightly" \
             --notes "自动构建 APK（每次 push 到 main 更新）" \
             --prerelease
+
+  web-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check shell script syntax
+        run: bash -n start.sh
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check backend syntax
+        run: node --check backend/server.js
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
