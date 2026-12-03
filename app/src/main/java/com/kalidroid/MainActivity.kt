@@ -4,10 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -52,6 +56,7 @@ class MainActivity : ComponentActivity() {
             KaliDroidTheme(darkTheme = darkTheme) {
                 // ---- 初始化状态 ----
                 var initialized by rememberSaveable { mutableStateOf(checkInitialized()) }
+                var browserOnly by rememberSaveable { mutableStateOf(false) }
                 var downloading by rememberSaveable { mutableStateOf(false) }
                 var progress by rememberSaveable { mutableStateOf(0f) }
                 var status by rememberSaveable { mutableStateOf("") }
@@ -71,6 +76,7 @@ class MainActivity : ComponentActivity() {
                             DownloadSources.setProotId(DownloadSources.prootSources[sourceIdx].id)
                             status = "已切换下载源：${curSource.name}，点击初始化重试"
                         },
+                        onOpenBrowser = { browserOnly = true },
                         onInit = {
                             if (downloading) return@InitScreen
                             downloading = true
@@ -101,6 +107,20 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     )
+                    return@KaliDroidTheme
+                }
+
+                if (browserOnly) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        TextButton(onClick = { browserOnly = false }) {
+                            Text("← 返回 Kali 初始化")
+                        }
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier.weight(1f).fillMaxSize()
+                        ) {
+                            WebSecBrowserScreen()
+                        }
+                    }
                     return@KaliDroidTheme
                 }
 
