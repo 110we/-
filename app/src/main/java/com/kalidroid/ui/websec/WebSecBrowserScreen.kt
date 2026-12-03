@@ -1,6 +1,7 @@
 package com.kalidroid.ui.websec
 
 import android.graphics.Bitmap
+import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -61,7 +62,7 @@ private data class BrowserAuditEvent(
 @Composable
 fun WebSecBrowserScreen() {
     val context = LocalContext.current
-    var address by rememberSaveable { mutableStateOf("") }
+    var address by rememberSaveable { mutableStateOf("https://192.168.2.250/login.php") }
     var pageTitle by rememberSaveable { mutableStateOf("尚未打开网页") }
     var currentHost by rememberSaveable { mutableStateOf("") }
     var auditHost by rememberSaveable { mutableStateOf("") }
@@ -231,6 +232,22 @@ fun WebSecBrowserScreen() {
                     Text(if (showEvents) "收起事件" else "查看事件")
                 }
                 TextButton(onClick = { events.clear() }) { Text("清空") }
+                TextButton(onClick = {
+                    val report = buildString {
+                        appendLine("WebSec Browser 被动观察报告")
+                        appendLine("目标主机：${auditHost.ifBlank { currentHost.ifBlank { "未设置" } }}")
+                        appendLine("事件数：${events.size}")
+                        appendLine("说明：仅含请求方法/路径与主文档错误元数据，不含请求正文、Cookie、Authorization 或密码。")
+                        appendLine()
+                        events.forEach { appendLine("${it.time} [${it.kind}] ${it.detail}") }
+                    }
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "WebSec 被动审计记录")
+                        putExtra(Intent.EXTRA_TEXT, report)
+                    }
+                    context.startActivity(Intent.createChooser(send, "分享审计记录"))
+                }) { Text("分享报告") }
             }
         }
         if (showEvents) {
