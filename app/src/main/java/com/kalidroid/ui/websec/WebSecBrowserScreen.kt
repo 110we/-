@@ -199,10 +199,10 @@ fun WebSecBrowserScreen() {
                             request: WebResourceRequest?,
                             errorResponse: android.webkit.WebResourceResponse?
                         ) {
-                            if (request?.isForMainFrame == true) {
-                                val host = request.url.host
-                                addEvent("HTTP ${errorResponse?.statusCode ?: "?"}", request.url.path.orEmpty(), host)
-                                pageStatus = "HTTP ${errorResponse?.statusCode ?: "错误"}"
+                            request?.let {
+                                val statusCode = errorResponse?.statusCode ?: -1
+                                addEvent("HTTP $statusCode", it.url.path.orEmpty(), it.url.host)
+                                if (it.isForMainFrame) pageStatus = "HTTP $statusCode"
                             }
                         }
 
