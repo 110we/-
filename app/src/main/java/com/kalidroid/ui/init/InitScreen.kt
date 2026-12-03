@@ -49,7 +49,8 @@ fun InitScreen(
     status: String,
     sourceName: String = "默认",
     onSwitchSource: () -> Unit = {},
-    onInit: () -> Unit
+    onInit: () -> Unit,
+    onOpenBrowser: () -> Unit = {}
 ) {
     val transition = rememberInfiniteTransition(label = "init")
     // 光环旋转
@@ -205,10 +206,17 @@ fun InitScreen(
                 ) {
                     Text("🔄 切换下载源", fontSize = 13.sp)
                 }
+                Spacer(Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = onOpenBrowser,
+                    modifier = Modifier.padding(horizontal = 40.dp)
+                ) {
+                    Text("仅进入 WebSec 浏览器", fontSize = 13.sp)
+                }
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                "需先下载 proot 引擎后才能使用",
+                "Kali 工具需要初始化；WebSec 浏览器可独立使用",
                 color = Color(0xFF9575CD).copy(alpha = 0.7f),
                 fontSize = 11.sp
             )
