@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
                 var progress by rememberSaveable { mutableStateOf(0f) }
                 var status by rememberSaveable { mutableStateOf("") }
 
-                if (!initialized) {
+                if (!initialized && !browserOnly) {
                     // ---- 初始化门禁：动画页 + 一键下载核心资源 ----
                     var sourceIdx by rememberSaveable { mutableStateOf(0) }
                     val curSource = DownloadSources.prootSources[sourceIdx.coerceIn(0, DownloadSources.prootSources.size - 1)]
