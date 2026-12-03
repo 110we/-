@@ -47,3 +47,10 @@ cd frontend && npm install && npm run dev
 ```
 
 产物路径：`app/build/outputs/apk/debug/app-debug.apk`
+
+
+## WebSec Browser
+
+This branch adds an Android System WebView browser with passive request metadata observation for authorized web security review. It records only request method/path and main-frame HTTP/network/TLS errors; it does not capture credentials, cookies, request/response bodies, replay traffic, inject payloads, or attempt login bypass.
+
+See [docs/WEBSEC_BROWSER.md](docs/WEBSEC_BROWSER.md) for scope, privacy boundaries, and usage. Open the **浏览器** tab in the Android app to use it.
