@@ -21,11 +21,13 @@ Passive browser observations cannot prove that SQL injection is present or absen
 ## Use
 
 1. Build and install the debug APK.
-2. Open the **浏览器** tab.
+2. On the first-run Kali setup screen, choose **仅进入 WebSec 浏览器**; a Kali/proot download is not required.
+3. Open the **浏览器** tab (or use the browser-only entry).
 3. Enter the authorized test URL, e.g. `https://192.168.2.250/login.php`.
 4. If a private CA is used, install its CA certificate in Android Settings first. The browser intentionally blocks certificate errors.
 5. After the page loads, select **设为审计目标**.
 6. Use the page normally. Open **查看事件** to inspect passive metadata and main-document errors.
+7. Use **分享报告** to export a sanitized text report for review; it excludes credentials, cookies, request bodies and query strings.
 
 ## Known limitations
 
