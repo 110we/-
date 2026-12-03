@@ -29,6 +29,7 @@ import com.kalidroid.ui.theme.KaliDroidTheme
 import com.kalidroid.ui.tools.ToolCatalog
 import com.kalidroid.ui.tools.ToolDetailScreen
 import com.kalidroid.ui.tools.ToolLibraryScreen
+import com.kalidroid.ui.websec.WebSecBrowserScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -128,6 +129,12 @@ class MainActivity : ComponentActivity() {
                                 icon = { Text("S") },
                                 label = { Text("设置") }
                             )
+                            NavigationBarItem(
+                                selected = route.startsWith("websec"),
+                                onClick = { nav.navigate("websec") { launchSingleTop = true } },
+                                icon = { Text("W") },
+                                label = { Text("浏览器") }
+                            )
                         }
                     }
                 ) { padding ->
@@ -164,6 +171,9 @@ class MainActivity : ComponentActivity() {
                                 darkTheme = darkTheme,
                                 onToggleTheme = { darkTheme = !darkTheme }
                             )
+                        }
+                        composable("websec") {
+                            WebSecBrowserScreen()
                         }
                     }
                 }
