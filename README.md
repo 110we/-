@@ -47,3 +47,24 @@ cd frontend && npm install && npm run dev
 ```
 
 产物路径：`app/build/outputs/apk/debug/app-debug.apk`
+
+## 使用方法
+
+### 环境要求
+- JDK 17 + Android SDK 35（编译 App）
+- Node.js 18+ / npm（后端与前端）
+
+### 1. 编译并安装 App
+```bash
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+首次启动需选择执行档位：Root / ADB / 普通（普通档只跑白名单命令）。
+
+### 2. 启动控制台
+```bash
+cd backend && npm install && cd ..
+cd frontend && npm install && cd ..
+./start.sh   # 同时启动后端 API 与前端 Vite
+```
+也可分开启动：在 backend/ 与 frontend/ 下各执行 npm run dev，前端默认 5173 端口。
